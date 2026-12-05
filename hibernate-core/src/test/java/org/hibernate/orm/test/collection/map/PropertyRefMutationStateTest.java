@@ -49,6 +49,8 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 		settingProviders = @SettingProvider(settingName = AvailableSettings.CONNECTION_PROVIDER,
 				provider = PreparedStatementSpyConnectionProviderSettingProvider.class))
 @SessionFactory(useCollectingStatementInspector = true)
+// The shared domain model includes IdentityOwner, which uses IDENTITY generation
+@RequiresDialectFeature(feature = DialectFeatureChecks.SupportsIdentityColumns.class)
 class PropertyRefMutationStateTest {
 	@BeforeEach
 	void setUp(SessionFactoryScope scope) {
