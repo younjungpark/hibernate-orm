@@ -472,6 +472,8 @@ class FetchProfileCollectionQueryTest {
 
 	@Test
 	@RequiresDialectFeature(feature = SupportsRowNumbering.class)
+	// Counting constructions requires the limit to be applied in SQL rather than in memory
+	@RequiresDialectFeature(feature = DialectFeatureChecks.SupportsOffsetInSubquery.class)
 	void testConstructorRows(SessionFactoryScope scope) {
 		scope.inTransaction( session -> {
 			session.enableFetchProfile( "eager" );
