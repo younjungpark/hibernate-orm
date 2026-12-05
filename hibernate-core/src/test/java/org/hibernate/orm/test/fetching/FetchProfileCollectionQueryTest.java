@@ -21,6 +21,7 @@ import org.hibernate.sql.ast.spi.query.select.SelectStatement;
 import org.hibernate.annotations.FetchProfile;
 import org.hibernate.annotations.FetchProfileOverride;
 import org.hibernate.testing.orm.junit.DomainModel;
+import org.hibernate.testing.orm.junit.DialectFeatureChecks.SupportsOffsetInSubquery;
 import org.hibernate.testing.orm.junit.DialectFeatureChecks.SupportsRowNumbering;
 import org.hibernate.testing.orm.junit.RequiresDialectFeature;
 import org.hibernate.testing.orm.junit.JiraKey;
@@ -476,6 +477,8 @@ class FetchProfileCollectionQueryTest {
 
 	@Test
 	@RequiresDialectFeature(feature = SupportsRowNumbering.class)
+	// Counting constructions requires the limit to be applied in SQL rather than in memory
+	@RequiresDialectFeature(feature = SupportsOffsetInSubquery.class)
 	void testConstructorRows(SessionFactoryScope scope) {
 		scope.inTransaction( session -> {
 			session.enableFetchProfile( "eager" );
