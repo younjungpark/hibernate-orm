@@ -20,7 +20,9 @@ import org.hibernate.query.sqm.sql.spi.SqmTranslationRequest;
 import org.hibernate.sql.exec.spi.JdbcParameterBindings;
 import org.hibernate.sql.exec.spi.JdbcSelect;
 
+import org.hibernate.testing.orm.junit.DialectFeatureChecks;
 import org.hibernate.testing.orm.junit.DomainModel;
+import org.hibernate.testing.orm.junit.RequiresDialectFeature;
 import org.hibernate.testing.orm.junit.ServiceRegistry;
 import org.hibernate.testing.orm.junit.SessionFactory;
 import org.hibernate.testing.orm.junit.SessionFactoryScope;
@@ -59,6 +61,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 		LockingDecisionAcquisitionTest.Item.class
 })
 @SessionFactory
+@RequiresDialectFeature(feature = DialectFeatureChecks.SupportsSkipLocked.class)
 @ExtendWith(FollowOnLockingTestSupport.ReadCommittedEligibility.class)
 @ServiceRegistry(settings = {
 		@Setting(name = "hibernate.connection.isolation", value = "2"),
