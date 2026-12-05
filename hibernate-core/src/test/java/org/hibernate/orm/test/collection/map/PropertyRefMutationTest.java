@@ -30,7 +30,9 @@ import org.hibernate.orm.test.collection.map.LazyUniqueKeyAssociationTest.Region
 import org.hibernate.testing.bytecode.enhancement.extension.BytecodeEnhanced;
 import org.hibernate.testing.orm.jdbc.PreparedStatementSpyConnectionProvider;
 import org.hibernate.testing.orm.jdbc.PreparedStatementSpyConnectionProviderSettingProvider;
+import org.hibernate.testing.orm.junit.DialectFeatureChecks;
 import org.hibernate.testing.orm.junit.DomainModel;
+import org.hibernate.testing.orm.junit.RequiresDialectFeature;
 import org.hibernate.testing.orm.junit.ServiceRegistry;
 import org.hibernate.testing.orm.junit.SessionFactory;
 import org.hibernate.testing.orm.junit.SessionFactoryScope;
@@ -53,6 +55,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 		settingProviders = @SettingProvider(settingName = AvailableSettings.CONNECTION_PROVIDER,
 				provider = PreparedStatementSpyConnectionProviderSettingProvider.class))
 @SessionFactory(useCollectingStatementInspector = true)
+// The shared domain model includes Invoice, which uses IDENTITY generation
+@RequiresDialectFeature(feature = DialectFeatureChecks.SupportsIdentityColumns.class)
 class PropertyRefMutationTest {
 	@BeforeEach
 	void setUp(SessionFactoryScope scope) {
