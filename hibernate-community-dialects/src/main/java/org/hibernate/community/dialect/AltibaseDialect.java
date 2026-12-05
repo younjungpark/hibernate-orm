@@ -249,6 +249,7 @@ public class AltibaseDialect extends Dialect implements CurrentTemporalSupport, 
 	@SPI({ IMPLEMENT, SUPPLY })
 	public void contributeTypes(TypeContributions typeContributions, ServiceRegistry serviceRegistry) {
 		super.contributeTypes( typeContributions, serviceRegistry );
+		typeContributions.contributeJdbcType( new AltibaseTimestampUtcJdbcType() );
 		if ( supportsNativeJsonType() ) {
 			typeContributions.contributeJdbcType( JsonJdbcType.INSTANCE );
 		}
@@ -775,7 +776,8 @@ public class AltibaseDialect extends Dialect implements CurrentTemporalSupport, 
 		return WindowFunctionSupport.builder()
 				.features(
 						WindowFunctionSupport.Feature.WINDOW_FUNCTIONS,
-						WindowFunctionSupport.Feature.PARTITION_BY
+						WindowFunctionSupport.Feature.PARTITION_BY,
+						WindowFunctionSupport.Feature.ROWS_FRAME
 				)
 				.build();
 	}

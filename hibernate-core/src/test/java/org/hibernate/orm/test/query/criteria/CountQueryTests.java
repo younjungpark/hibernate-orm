@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.hibernate.annotations.Imported;
+import org.hibernate.community.dialect.AltibaseDialect;
 import org.hibernate.community.dialect.InformixDialect;
 import org.hibernate.dialect.DB2Dialect;
 import org.hibernate.dialect.HSQLDialect;
@@ -439,6 +440,10 @@ public class CountQueryTests {
 			dialectClass = InformixDialect.class,
 			reason = "Informix rejects aggregate functions used only in ORDER BY"
 	)
+	@SkipForDialect(
+			dialectClass = AltibaseDialect.class,
+			reason = "Altibase does not group the rows implicitly for aggregate functions used only in ORDER BY"
+	)
 	@Jira( "https://hibernate.atlassian.net/browse/HHH-21382" )
 	void aggregateUsedOnlyInOrderByCounts(SessionFactoryScope scope) {
 		scope.inTransaction( session -> assertResultCount(
@@ -460,13 +465,26 @@ public class CountQueryTests {
 	@ParameterizedTest
 	@ValueSource( strings = {
 			"select max(c.id) over () from Contact c",
-			"select max(c.id) over () from Contact c where c.id < 0",
-			"select sum(sum(c.id)) over () from Contact c",
-			"select row_number() over (order by max(c.id)) from Contact c"
+			"select max(c.id) over () from Contact c where c.id < 0"
 	} )
 	@RequiresDialectFeature( feature = DialectFeatureChecks.SupportsWindowFunctions.class )
 	@Jira( "https://hibernate.atlassian.net/browse/HHH-21382" )
 	void windowResultCounts(String hql, SessionFactoryScope scope) {
+		scope.inTransaction( session -> assertResultCount( session, hql ) );
+	}
+
+	@ParameterizedTest
+	@ValueSource( strings = {
+			"select sum(sum(c.id)) over () from Contact c",
+			"select row_number() over (order by max(c.id)) from Contact c"
+	} )
+	@RequiresDialectFeature( feature = DialectFeatureChecks.SupportsWindowFunctions.class )
+	@SkipForDialect(
+			dialectClass = AltibaseDialect.class,
+			reason = "Altibase does not support an aggregate function as argument or ordering of a window function in an implicitly grouped query"
+	)
+	@Jira( "https://hibernate.atlassian.net/browse/HHH-21382" )
+	void aggregateInWindowFunctionResultCounts(String hql, SessionFactoryScope scope) {
 		scope.inTransaction( session -> assertResultCount( session, hql ) );
 	}
 

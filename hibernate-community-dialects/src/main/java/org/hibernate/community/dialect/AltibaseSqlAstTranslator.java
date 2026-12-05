@@ -5,6 +5,7 @@ import java.util.List;
 import org.hibernate.Internal;
 import org.hibernate.Locking;
 import org.hibernate.dialect.sql.ast.spi.DerivedTableKind;
+import org.hibernate.dialect.sql.ast.spi.DerivedTableRenderingPlan;
 import org.hibernate.dialect.sql.ast.spi.DerivedTableRenderingSupport;
 import org.hibernate.dialect.sql.ast.spi.InsertConflictRenderingSupport;
 import org.hibernate.dialect.sql.ast.spi.PaginationRenderingPlan;
@@ -13,6 +14,7 @@ import org.hibernate.dialect.sql.ast.spi.StandardDerivedTableRenderingSupport;
 import org.hibernate.dialect.sql.ast.spi.StandardInsertConflictRenderingSupport;
 import org.hibernate.metamodel.mapping.EntityVersionMapping;
 import org.hibernate.query.IllegalQueryOperationException;
+import org.hibernate.query.sqm.CastType;
 import org.hibernate.query.sqm.ComparisonOperator;
 import org.hibernate.query.common.FrameExclusion;
 import org.hibernate.query.common.FrameKind;
@@ -33,6 +35,7 @@ import org.hibernate.sql.ast.spi.query.expression.CastTarget;
 import org.hibernate.sql.ast.spi.query.expression.ColumnReference;
 import org.hibernate.sql.ast.spi.query.expression.Expression;
 import org.hibernate.sql.ast.spi.query.expression.FunctionExpression;
+import org.hibernate.query.sqm.sql.internal.SqmParameterInterpretation;
 import org.hibernate.sql.ast.spi.query.expression.JdbcParameter;
 import org.hibernate.sql.ast.spi.query.expression.Literal;
 import org.hibernate.sql.ast.spi.query.expression.Over;
@@ -274,7 +277,15 @@ public class AltibaseSqlAstTranslator<T extends JdbcOperation> extends AbstractS
 
 	@Override
 	protected DerivedTableRenderingSupport getDerivedTableRenderingSupport() {
-		return StandardDerivedTableRenderingSupport.ALTIBASE;
+		// Keep the standard Altibase profile, but bind the parameters of a derived VALUES table
+		// instead of inlining them. renderSelectExpression() renders each parameter as a typed
+		// cast marker, and inlining would make the SQL depend on the parameter values.
+		return request -> {
+			final DerivedTableRenderingPlan plan = StandardDerivedTableRenderingSupport.ALTIBASE.determinePlan( request );
+			return plan instanceof DerivedTableRenderingPlan.Values values
+					? new DerivedTableRenderingPlan.Values( values.columnAliasing(), values.renderingStyle(), null )
+					: plan;
+		};
 	}
 
 	@Override
@@ -306,6 +317,13 @@ public class AltibaseSqlAstTranslator<T extends JdbcOperation> extends AbstractS
 				if ( versionMapping != null && renderVersionSeedParameter( versionMapping ) ) {
 					return;
 				}
+				// Bind a parameter which is the whole SELECT item, so that its value is not formatted
+				// as a literal and its binder is called; renderParameter() gives the marker a type.
+				if ( expression instanceof JdbcParameter
+						|| expression instanceof SqmParameterInterpretation ) {
+					super.renderSelectExpression( expression );
+					return;
+				}
 				// Render remaining parameters in the source SELECT-list as SQL literals.
 				withParameterRenderingMode(
 						SqlAstNodeRenderingMode.INLINE_PARAMETERS,
@@ -334,7 +352,7 @@ public class AltibaseSqlAstTranslator<T extends JdbcOperation> extends AbstractS
 	// It inlines parameter markers in predicates and result expressions for Altibase.
 	@Override
 	protected void renderCaseSearchedExpression(CaseSearchedExpression caseSearchedExpression, boolean inSelect) {
-		if ( !inSelect && !renderingSelectExpression ) {
+		if ( !inSelect && !renderingSelectExpression && !isRenderingOrderBy() ) {
 			super.renderCaseSearchedExpression( caseSearchedExpression, false );
 			return;
 		}
@@ -373,7 +391,7 @@ public class AltibaseSqlAstTranslator<T extends JdbcOperation> extends AbstractS
 	// It inlines parameter markers in the fixture, check values and result expressions for Altibase.
 	@Override
 	protected void renderCaseSimpleExpression(CaseSimpleExpression caseSimpleExpression, boolean inSelect) {
-		if ( !inSelect && !renderingSelectExpression ) {
+		if ( !inSelect && !renderingSelectExpression && !isRenderingOrderBy() ) {
 			super.renderCaseSimpleExpression( caseSimpleExpression, false );
 			return;
 		}
@@ -410,6 +428,11 @@ public class AltibaseSqlAstTranslator<T extends JdbcOperation> extends AbstractS
 		}
 
 		appendSql( " end" );
+	}
+
+	// Altibase rejects untyped parameter markers as CASE results in the ORDER BY clause as well.
+	private boolean isRenderingOrderBy() {
+		return getCurrentClause() == Clause.ORDER;
 	}
 
 	// A CASE without WHEN fragments (e.g. the @ConcreteProxy discriminator CASE of HHH-20949) would
@@ -528,10 +551,10 @@ public class AltibaseSqlAstTranslator<T extends JdbcOperation> extends AbstractS
 		// function arguments, so give plain parameters there an explicit type.
 		if ( !renderingCastedSelectParameter
 				&& requestedMode == SqlAstNodeRenderingMode.DEFAULT
-				&& getCurrentClause() == Clause.SELECT ) {
+				&& ( getCurrentClause() == Clause.SELECT || isRenderingTransformedInsertSource() ) ) {
 			renderingCastedSelectParameter = true;
 			try {
-				renderCasted( jdbcParameter );
+				renderCastedParameter( jdbcParameter );
 			}
 			finally {
 				renderingCastedSelectParameter = false;
@@ -540,6 +563,29 @@ public class AltibaseSqlAstTranslator<T extends JdbcOperation> extends AbstractS
 		else {
 			super.renderParameter( jdbcParameter, requestedMode );
 		}
+	}
+
+	private void renderCastedParameter(Expression parameter) {
+		if ( parameter.getExpressionType().getSingleJdbcMapping().getCastType() == CastType.BLOB ) {
+			// Altibase cannot convert a bound value of any size to blob, but it accepts a varbyte
+			// parameter, up to the maximum varbyte length, as the value of a blob column.
+			appendSql( "cast(" );
+			parameter.accept( this );
+			appendSql( " as varbyte(" );
+			appendSql( getDialect().getTypeSizingProfile().maxVarbinaryLength() );
+			appendSql( "))" );
+		}
+		else {
+			renderCasted( parameter );
+		}
+	}
+
+	// The SELECT list which applies the write transformers of the target columns to the rows of
+	// an INSERT SELECT source is rendered without a current clause.
+	private boolean isRenderingTransformedInsertSource() {
+		return getCurrentClause() == null
+				&& getCurrentStatement() instanceof InsertSelectStatement insertStatement
+				&& insertStatement.getSourceSelectStatement() != null;
 	}
 
 	@Override

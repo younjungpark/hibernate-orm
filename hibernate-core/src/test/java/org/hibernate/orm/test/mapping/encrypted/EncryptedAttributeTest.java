@@ -38,6 +38,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @Jira("https://hibernate.atlassian.net/browse/HHH-21358")
 @RequiresDialectFeature(feature = DialectFeatureChecks.PreservesTrailingZeroBytes.class)
+// The shared domain model includes GeneratedSecret, which uses IDENTITY generation
+@RequiresDialectFeature(feature = DialectFeatureChecks.SupportsIdentityColumns.class)
 @ServiceRegistry(settings = {
 		@Setting(name = AvailableSettings.ENCRYPTION_KEY, value = EncryptedAttributeTest.KEY),
 		@Setting(name = AvailableSettings.STATEMENT_BATCH_SIZE, value = "5")

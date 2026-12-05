@@ -1,7 +1,6 @@
 package org.hibernate.orm.test.query.joinfetch;
 
 import org.hibernate.testing.util.uuid.SafeRandomUUIDGenerator;
-import org.hibernate.internal.util.StringHelper;
 
 import org.hibernate.testing.jdbc.CollectingStatementObserver;
 import org.hibernate.testing.orm.domain.StandardDomainModel;
@@ -126,8 +125,21 @@ public class JoinResultTests {
 	}
 
 	private static int extractNumberOfSelections(String sql) {
-		final int fromClauseStartPosition = sql.indexOf( " from " );
-		final String selectClause = sql.substring( 0, fromClauseStartPosition );
-		return StringHelper.count( selectClause, "," ) + 1;
+		final var selectClause = sql.substring( 0, sql.indexOf( " from " ) );
+		int selections = 1;
+		int depth = 0;
+		for ( int i = 0; i < selectClause.length(); i++ ) {
+			switch ( selectClause.charAt( i ) ) {
+				case '(' -> depth++;
+				case ')' -> depth--;
+				case ',' -> {
+					// Commas between function arguments do not separate selections.
+					if ( depth == 0 ) {
+						selections++;
+					}
+				}
+			}
+		}
+		return selections;
 	}
 }

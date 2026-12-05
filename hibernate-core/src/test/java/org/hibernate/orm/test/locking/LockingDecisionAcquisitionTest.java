@@ -62,6 +62,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 		LockingDecisionAcquisitionTest.Item.class
 })
 @SessionFactory
+@RequiresDialectFeature(feature = DialectFeatureChecks.SupportsSkipLocked.class)
 @ExtendWith(FollowOnLockingTestSupport.ReadCommittedEligibility.class)
 @ServiceRegistry(settings = {
 		@Setting(name = "hibernate.connection.isolation", value = "2"),

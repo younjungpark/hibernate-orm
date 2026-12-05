@@ -1,5 +1,6 @@
 package org.hibernate.community.dialect;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -79,6 +80,30 @@ public class AltibaseJavaTimeTest {
 		} );
 	}
 
+	@Test
+	@SessionFactory
+	void testInstantsAcrossSecondBoundary(SessionFactoryScope scope) {
+		var first = Instant.parse( "2026-12-21T13:02:18.980946Z" );
+		var second = Instant.parse( "2026-12-21T13:02:19.011025Z" );
+		scope.inTransaction( session -> {
+			var one = new TemporalEntity();
+			one.id = 1;
+			one.instant = first;
+			session.persist( one );
+			var two = new TemporalEntity();
+			two.id = 2;
+			two.instant = second;
+			session.persist( two );
+		} );
+		scope.inTransaction( session -> {
+			var instants = session.createSelectionQuery(
+					"select e.instant from AltibaseTemporalEntity e order by e.id",
+					Instant.class
+			).setFetchSize( 10 ).getResultList();
+			assertThat( instants ).containsExactly( first, second );
+		} );
+	}
+
 	private static TemporalEntity entityWithNanos(int nanos) {
 		final TemporalEntity entity = new TemporalEntity();
 		entity.id = 1;
@@ -96,6 +121,7 @@ public class AltibaseJavaTimeTest {
 	public static class TemporalEntity {
 		@Id
 		Integer id;
+		Instant instant;
 		LocalDate localDate;
 		LocalTime localTime;
 		LocalDateTime localDateTime;

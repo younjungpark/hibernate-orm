@@ -12,6 +12,7 @@ import jakarta.persistence.Tuple;
 import jakarta.persistence.sql.EntityMapping;
 import jakarta.persistence.sql.ResultSetMapping;
 import org.hibernate.LockMode;
+import org.hibernate.community.dialect.AltibaseDialect;
 import org.hibernate.community.dialect.InformixDialect;
 import org.hibernate.dialect.DB2Dialect;
 import org.hibernate.dialect.SQLServerDialect;
@@ -149,6 +150,7 @@ public class RepeatedEntityResultMappingTests {
 	@Jira("https://hibernate.atlassian.net/browse/HHH-21468")
 	@SkipForDialect(dialectClass = SQLServerDialect.class, reason = "FOR UPDATE requires a cursor")
 	@SkipForDialect(dialectClass = DB2Dialect.class, reason = "FOR UPDATE requires an updatable cursor")
+	@SkipForDialect(dialectClass = AltibaseDialect.class, reason = "Altibase does not allow a join in a SELECT FOR UPDATE statement")
 	@SkipForDialect(dialectClass = InformixDialect.class, reason = "FOR UPDATE requires an updatable cursor")
 	void testTupleLockModes(SessionFactoryScope factoryScope) {
 		factoryScope.inTransaction( session -> {
@@ -165,6 +167,7 @@ public class RepeatedEntityResultMappingTests {
 	@Jira("https://hibernate.atlassian.net/browse/HHH-21468")
 	@SkipForDialect(dialectClass = SQLServerDialect.class, reason = "FOR UPDATE requires a cursor")
 	@SkipForDialect(dialectClass = DB2Dialect.class, reason = "FOR UPDATE requires an updatable cursor")
+	@SkipForDialect(dialectClass = AltibaseDialect.class, reason = "Altibase does not allow a join in a SELECT FOR UPDATE statement")
 	@SkipForDialect(dialectClass = InformixDialect.class, reason = "FOR UPDATE requires an updatable cursor")
 	void testCompoundLockModes(SessionFactoryScope factoryScope) {
 		factoryScope.inTransaction( session -> {

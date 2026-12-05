@@ -20,6 +20,7 @@ import org.hibernate.annotations.Encrypted;
 import org.hibernate.annotations.TenantId;
 import org.hibernate.boot.MetadataSources;
 import org.hibernate.boot.registry.StandardServiceRegistryBuilder;
+import org.hibernate.community.dialect.AltibaseDialect;
 import org.hibernate.community.dialect.InformixDialect;
 import org.hibernate.context.spi.CurrentTenantIdentifierResolver;
 import org.hibernate.context.spi.MultiTenancy;
@@ -427,6 +428,8 @@ class EncryptedTenantTest {
 	}
 
 	@Test
+	@SkipForDialect(dialectClass = AltibaseDialect.class,
+			reason = "Altibase rejects an untyped parameter marker in the select list of a native INSERT SELECT")
 	@Jira("https://hibernate.atlassian.net/browse/HHH-21358")
 	void copiedCiphertext(SessionFactoryScope scope) {
 		persistSecrets( scope );

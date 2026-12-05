@@ -8,6 +8,7 @@ import jakarta.persistence.SecondaryTable;
 import jakarta.persistence.Table;
 import org.hibernate.Hibernate;
 import org.hibernate.Length;
+import org.hibernate.community.dialect.AltibaseDialect;
 import org.hibernate.dialect.HSQLDialect;
 import org.hibernate.testing.orm.junit.DomainModel;
 import org.hibernate.testing.orm.junit.JiraKey;
@@ -16,6 +17,8 @@ import org.hibernate.testing.orm.junit.SessionFactoryScope;
 import org.hibernate.testing.orm.junit.SkipForDialect;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import javax.sql.rowset.serial.SerialBlob;
 import java.sql.Blob;
@@ -191,6 +194,8 @@ public class UpsertLongBlobTest {
 	}
 
 	@Test
+	@SkipForDialect(dialectClass = AltibaseDialect.class,
+			reason = "Altibase has limited support for binding LOB parameters in the select list")
 	@JiraKey("HHH-21359")
 	void hqlInsertSelectLong(SessionFactoryScope scope) {
 		scope.inStatelessTransaction( s -> s.insert( new BlobEntity( 1, new byte[] {1} ) ) );
@@ -200,6 +205,20 @@ public class UpsertLongBlobTest {
 						.setParameter( "content", CONTENT_LONG )
 						.executeUpdate() ) );
 		assertContent( scope, 2, CONTENT_LONG );
+	}
+
+	@ParameterizedTest
+	@ValueSource(ints = {1, 32000})
+	@JiraKey("HHH-21359")
+	void hqlInsertSelectShort(int length, SessionFactoryScope scope) {
+		final byte[] content = repeatedSequence( length );
+		scope.inStatelessTransaction( s -> s.insert( new BlobEntity( 1, new byte[] {1} ) ) );
+		scope.inTransaction( s -> assertEquals( 1,
+				s.createMutationQuery(
+								"insert into BlobEntity (id, content) select e.id + 1, :content from BlobEntity e" )
+						.setParameter( "content", content )
+						.executeUpdate() ) );
+		assertContent( scope, 2, content );
 	}
 
 	private static void assertContent(SessionFactoryScope scope, int id, byte[] expected) {
