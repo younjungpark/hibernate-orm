@@ -16,8 +16,10 @@ import org.hibernate.audit.AuditEntry;
 import org.hibernate.audit.AuditLogFactory;
 import org.hibernate.audit.ModificationType;
 import org.hibernate.testing.orm.junit.AuditedTest;
+import org.hibernate.testing.orm.junit.DialectFeatureChecks;
 import org.hibernate.testing.orm.junit.DomainModel;
 import org.hibernate.testing.orm.junit.JiraKey;
+import org.hibernate.testing.orm.junit.RequiresDialectFeature;
 import org.hibernate.testing.orm.junit.SessionFactory;
 import org.hibernate.testing.orm.junit.SessionFactoryScope;
 import org.junit.jupiter.api.AfterEach;
@@ -37,6 +39,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 @SessionFactory
 @DomainModel(annotatedClasses = { AuditSharedTransactionTest.SharedEntity.class, AuditSharedTransactionTest.IdentityEntity.class, AuditSharedTransactionTest.PlainEntity.class })
 @JiraKey("HHH-21261")
+// The shared domain model includes IdentityEntity, which uses IDENTITY generation
+@RequiresDialectFeature(feature = DialectFeatureChecks.SupportsIdentityColumns.class)
 class AuditSharedTransactionTest {
 
 	@Audited
