@@ -22,6 +22,7 @@ import org.hibernate.SharedSessionContract;
 import org.hibernate.annotations.Audited;
 import org.hibernate.audit.AuditStrategy;
 import org.hibernate.audit.ModificationType;
+import org.hibernate.community.dialect.AltibaseDialect;
 import org.hibernate.temporal.spi.ChangesetIdentifierSupplier;
 import org.hibernate.testing.orm.junit.AuditedTest;
 import org.hibernate.testing.orm.junit.DomainModel;
@@ -30,6 +31,7 @@ import org.hibernate.testing.orm.junit.ServiceRegistry;
 import org.hibernate.testing.orm.junit.SessionFactory;
 import org.hibernate.testing.orm.junit.SessionFactoryScope;
 import org.hibernate.testing.orm.junit.Setting;
+import org.hibernate.testing.orm.junit.SkipForDialect;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -191,6 +193,8 @@ class AuditIndexedElementCollectionTest {
 	}
 
 	@Test
+	@SkipForDialect(dialectClass = AltibaseDialect.class,
+			reason = "Altibase rejects an untyped parameter in the select list of the native INSERT ... SELECT")
 	void updateAfterExistingAddDeleteHistory(SessionFactoryScope scope) {
 		final var before = createOwner( scope );
 		final var replaced = scope.fromTransaction( session -> {
