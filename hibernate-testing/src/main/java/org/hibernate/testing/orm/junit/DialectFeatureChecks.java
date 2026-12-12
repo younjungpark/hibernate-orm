@@ -915,8 +915,9 @@ abstract public class DialectFeatureChecks {
 	public static class SupportsCorrelatedAttributeJoin implements DialectFeatureCheck {
 		public boolean apply(Dialect dialect) {
 			// the ON condition of such a join can refer to the enclosing query,
-			// which CUBRID does not allow
-			return !( dialect instanceof CUBRIDDialect );
+			// which CUBRID does not allow, and Altibase does not allow for an outer join
+			return !( dialect instanceof CUBRIDDialect
+					|| dialect instanceof AltibaseDialect );
 		}
 	}
 
