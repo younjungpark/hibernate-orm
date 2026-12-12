@@ -440,6 +440,10 @@ public class CountQueryTests {
 			dialectClass = InformixDialect.class,
 			reason = "Informix rejects aggregate functions used only in ORDER BY"
 	)
+	@SkipForDialect(
+			dialectClass = AltibaseDialect.class,
+			reason = "Altibase does not group the rows implicitly for aggregate functions used only in ORDER BY"
+	)
 	@Jira( "https://hibernate.atlassian.net/browse/HHH-21382" )
 	void aggregateUsedOnlyInOrderByCounts(SessionFactoryScope scope) {
 		scope.inTransaction( session -> assertResultCount(
