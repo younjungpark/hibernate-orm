@@ -343,7 +343,7 @@ public class AltibaseSqlAstTranslator<T extends JdbcOperation> extends AbstractS
 	// It inlines parameter markers in predicates and result expressions for Altibase.
 	@Override
 	protected void renderCaseSearchedExpression(CaseSearchedExpression caseSearchedExpression, boolean inSelect) {
-		if ( !inSelect && !renderingSelectExpression ) {
+		if ( !inSelect && !renderingSelectExpression && !isRenderingOrderBy() ) {
 			super.renderCaseSearchedExpression( caseSearchedExpression, false );
 			return;
 		}
@@ -382,7 +382,7 @@ public class AltibaseSqlAstTranslator<T extends JdbcOperation> extends AbstractS
 	// It inlines parameter markers in the fixture, check values and result expressions for Altibase.
 	@Override
 	protected void renderCaseSimpleExpression(CaseSimpleExpression caseSimpleExpression, boolean inSelect) {
-		if ( !inSelect && !renderingSelectExpression ) {
+		if ( !inSelect && !renderingSelectExpression && !isRenderingOrderBy() ) {
 			super.renderCaseSimpleExpression( caseSimpleExpression, false );
 			return;
 		}
@@ -419,6 +419,11 @@ public class AltibaseSqlAstTranslator<T extends JdbcOperation> extends AbstractS
 		}
 
 		appendSql( " end" );
+	}
+
+	// Altibase rejects untyped parameter markers as CASE results in the ORDER BY clause as well.
+	private boolean isRenderingOrderBy() {
+		return getCurrentClause() == Clause.ORDER;
 	}
 
 	// A CASE without WHEN fragments (e.g. the @ConcreteProxy discriminator CASE of HHH-20949) would
