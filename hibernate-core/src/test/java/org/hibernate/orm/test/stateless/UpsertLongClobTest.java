@@ -190,6 +190,8 @@ public class UpsertLongClobTest {
 	 */
 	@Test
 	@SkipForDialect(dialectClass = HSQLDialect.class, reason = "HSQLDB rejects the stream of a LOB locator as parameter value")
+	@SkipForDialect(dialectClass = AltibaseDialect.class,
+			reason = "The Altibase driver returns a Clob for NClob attributes, and Hibernate ORM cannot rebind its reader in update-then-insert")
 	void upsertLongClobReadFromDatabase(SessionFactoryScope scope) {
 		scope.inStatelessTransaction( s -> s.insert( new VariantsEntity( 1 )
 				.clob( Hibernate.getLobHelper().createClob( CONTENT_LONG ) )
