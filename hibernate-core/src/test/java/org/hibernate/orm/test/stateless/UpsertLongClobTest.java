@@ -9,6 +9,7 @@ import jakarta.persistence.Table;
 import org.hibernate.Hibernate;
 import org.hibernate.Length;
 import org.hibernate.annotations.Nationalized;
+import org.hibernate.community.dialect.AltibaseDialect;
 import org.hibernate.dialect.HSQLDialect;
 import org.hibernate.dialect.SybaseASEDialect;
 import org.hibernate.testing.orm.junit.DomainModel;
@@ -295,6 +296,8 @@ public class UpsertLongClobTest {
 	}
 
 	@Test
+	@SkipForDialect(dialectClass = AltibaseDialect.class,
+			reason = "Altibase has limited support for binding LOB parameters in the select list")
 	@JiraKey("HHH-21359")
 	void hqlInsertSelectLong(SessionFactoryScope scope) {
 		scope.inStatelessTransaction( s -> s.insert( new ClobEntity( 1, "x" ) ) );
