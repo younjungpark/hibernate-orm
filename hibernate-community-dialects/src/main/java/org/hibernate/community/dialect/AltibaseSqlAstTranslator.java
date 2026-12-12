@@ -542,7 +542,7 @@ public class AltibaseSqlAstTranslator<T extends JdbcOperation> extends AbstractS
 		// function arguments, so give plain parameters there an explicit type.
 		if ( !renderingCastedSelectParameter
 				&& requestedMode == SqlAstNodeRenderingMode.DEFAULT
-				&& getCurrentClause() == Clause.SELECT ) {
+				&& ( getCurrentClause() == Clause.SELECT || isRenderingTransformedInsertSource() ) ) {
 			renderingCastedSelectParameter = true;
 			try {
 				renderCasted( jdbcParameter );
@@ -554,6 +554,14 @@ public class AltibaseSqlAstTranslator<T extends JdbcOperation> extends AbstractS
 		else {
 			super.renderParameter( jdbcParameter, requestedMode );
 		}
+	}
+
+	// The SELECT list which applies the write transformers of the target columns to the rows of
+	// an INSERT SELECT source is rendered without a current clause.
+	private boolean isRenderingTransformedInsertSource() {
+		return getCurrentClause() == null
+				&& getCurrentStatement() instanceof InsertSelectStatement insertStatement
+				&& insertStatement.getSourceSelectStatement() != null;
 	}
 
 	@Override
