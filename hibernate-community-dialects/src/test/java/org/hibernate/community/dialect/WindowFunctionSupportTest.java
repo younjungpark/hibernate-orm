@@ -20,7 +20,7 @@ public class WindowFunctionSupportTest {
 	void baselineAndAsymmetricProfiles() {
 		assertFeatures( new DerbyDialect(), WINDOW_FUNCTIONS );
 		assertFeatures( new CUBRIDDialect(), WINDOW_FUNCTIONS, PARTITION_BY );
-		assertFeatures( new AltibaseDialect(), WINDOW_FUNCTIONS, PARTITION_BY );
+		assertFeatures( new AltibaseDialect(), WINDOW_FUNCTIONS, PARTITION_BY, ROWS_FRAME );
 		assertFeatures( new InterSystemsIRISDialect(), WINDOW_FUNCTIONS, PARTITION_BY );
 		assertRowsAndRange( new DB2LegacyDialect() );
 		assertRowsAndRange( new HANALegacyDialect() );
