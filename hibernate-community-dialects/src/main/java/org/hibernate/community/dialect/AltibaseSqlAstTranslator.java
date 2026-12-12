@@ -34,6 +34,7 @@ import org.hibernate.sql.ast.spi.query.expression.CastTarget;
 import org.hibernate.sql.ast.spi.query.expression.ColumnReference;
 import org.hibernate.sql.ast.spi.query.expression.Expression;
 import org.hibernate.sql.ast.spi.query.expression.FunctionExpression;
+import org.hibernate.query.sqm.sql.internal.SqmParameterInterpretation;
 import org.hibernate.sql.ast.spi.query.expression.JdbcParameter;
 import org.hibernate.sql.ast.spi.query.expression.Literal;
 import org.hibernate.sql.ast.spi.query.expression.Over;
@@ -305,6 +306,13 @@ public class AltibaseSqlAstTranslator<T extends JdbcOperation> extends AbstractS
 				// Render generated version seed values as SQL expressions such as 0 or current timestamp.
 				final EntityVersionMapping versionMapping = getVersionSeedMapping( expression );
 				if ( versionMapping != null && renderVersionSeedParameter( versionMapping ) ) {
+					return;
+				}
+				// Bind a parameter which is the whole SELECT item, so that its value is not formatted
+				// as a literal and its binder is called; renderParameter() gives the marker a type.
+				if ( expression instanceof JdbcParameter
+						|| expression instanceof SqmParameterInterpretation ) {
+					super.renderSelectExpression( expression );
 					return;
 				}
 				// Render remaining parameters in the source SELECT-list as SQL literals.
