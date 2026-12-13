@@ -13,6 +13,7 @@ import org.hibernate.dialect.sql.ast.spi.StandardDerivedTableRenderingSupport;
 import org.hibernate.dialect.sql.ast.spi.StandardInsertConflictRenderingSupport;
 import org.hibernate.metamodel.mapping.EntityVersionMapping;
 import org.hibernate.query.IllegalQueryOperationException;
+import org.hibernate.query.sqm.CastType;
 import org.hibernate.query.sqm.ComparisonOperator;
 import org.hibernate.query.common.FrameExclusion;
 import org.hibernate.query.common.FrameKind;
@@ -545,7 +546,7 @@ public class AltibaseSqlAstTranslator<T extends JdbcOperation> extends AbstractS
 				&& ( getCurrentClause() == Clause.SELECT || isRenderingTransformedInsertSource() ) ) {
 			renderingCastedSelectParameter = true;
 			try {
-				renderCasted( jdbcParameter );
+				renderCastedParameter( jdbcParameter );
 			}
 			finally {
 				renderingCastedSelectParameter = false;
@@ -553,6 +554,21 @@ public class AltibaseSqlAstTranslator<T extends JdbcOperation> extends AbstractS
 		}
 		else {
 			super.renderParameter( jdbcParameter, requestedMode );
+		}
+	}
+
+	private void renderCastedParameter(Expression parameter) {
+		if ( parameter.getExpressionType().getSingleJdbcMapping().getCastType() == CastType.BLOB ) {
+			// Altibase cannot convert a bound value of any size to blob, but it accepts a varbyte
+			// parameter, up to the maximum varbyte length, as the value of a blob column.
+			appendSql( "cast(" );
+			parameter.accept( this );
+			appendSql( " as varbyte(" );
+			appendSql( getDialect().getTypeSizingProfile().maxVarbinaryLength() );
+			appendSql( "))" );
+		}
+		else {
+			renderCasted( parameter );
 		}
 	}
 
@@ -574,7 +590,7 @@ public class AltibaseSqlAstTranslator<T extends JdbcOperation> extends AbstractS
 				&& columnWriteFragment.getParameters().size() == 1 ) {
 			renderingCastedSelectParameter = true;
 			try {
-				renderCasted( columnWriteFragment.getParameters().iterator().next() );
+				renderCastedParameter( columnWriteFragment.getParameters().iterator().next() );
 			}
 			finally {
 				renderingCastedSelectParameter = false;
