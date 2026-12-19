@@ -26,7 +26,6 @@ import org.hibernate.sql.ast.spi.Statement;
 import org.hibernate.dialect.sql.ast.spi.SqlAstTranslationRequest;
 import org.hibernate.dialect.function.spi.WindowFunctionSupport;
 import org.hibernate.sql.ast.spi.SqlAstNode;
-import org.hibernate.sql.ast.spi.model.ColumnWriteFragment;
 import org.hibernate.sql.ast.spi.query.PathInterpretation;
 import org.hibernate.sql.ast.spi.query.delete.DeleteStatement;
 import org.hibernate.sql.ast.spi.query.expression.CaseSearchedExpression;
@@ -578,27 +577,6 @@ public class AltibaseSqlAstTranslator<T extends JdbcOperation> extends AbstractS
 		return getCurrentClause() == null
 				&& getCurrentStatement() instanceof InsertSelectStatement insertStatement
 				&& insertStatement.getSourceSelectStatement() != null;
-	}
-
-	@Override
-	protected void renderColumnWriteFragment(ColumnWriteFragment columnWriteFragment) {
-		// A mutation whose row is supplied by a SELECT renders plain write fragments in the
-		// SELECT clause, where Altibase rejects an untyped parameter marker.
-		if ( !renderingCastedSelectParameter
-				&& getCurrentClause() == Clause.SELECT
-				&& "?".equals( columnWriteFragment.getFragment() )
-				&& columnWriteFragment.getParameters().size() == 1 ) {
-			renderingCastedSelectParameter = true;
-			try {
-				renderCastedParameter( columnWriteFragment.getParameters().iterator().next() );
-			}
-			finally {
-				renderingCastedSelectParameter = false;
-			}
-		}
-		else {
-			super.renderColumnWriteFragment( columnWriteFragment );
-		}
 	}
 
 	@Override
